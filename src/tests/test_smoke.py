@@ -69,6 +69,6 @@ def test_evaluate(hub):
 
 
 def test_unimplemented_is_clear(hub):
-    assert hub.available() == ["bm25"] and hub.planned() == ["faiss", "hybrid"]
+    assert hub.available() == ["bm25", "faiss"] and hub.planned() == ["hybrid"]
     with pytest.raises(NotImplementedError):
-        hub.get("faiss")
+        hub.get("hybrid")
