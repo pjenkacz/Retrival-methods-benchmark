@@ -49,7 +49,7 @@ def test_qrels_filter(hub):
 def test_bm25_variants_and_stemming(hub):
     ids_default = [r.doc_id for r in hub.search("bm25", "cancers", preprocessing="default")]
     ids_stem = [r.doc_id for r in hub.search("bm25", "cancer", preprocessing="stemmed")]
-    assert ids_default == ["MED-4"]                  # brak stemmingu, ale i lowercase: "Cancers"!="cancers"
+    assert ids_default == ["MED-4"]                  # bez stemmingu pasuje tylko forma "cancers"
     assert set(ids_stem) >= {"MED-1", "MED-4"}      # stemming łączy cancer/cancers
 
 

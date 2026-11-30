@@ -4,12 +4,15 @@ from datasets import load_dataset
 print("Pobieranie datasetu...")
 corpus = load_dataset("BeIR/nfcorpus", "corpus", split="corpus")
 queries = load_dataset("BeIR/nfcorpus", "queries", split="queries")
-qrels = load_dataset("BeIR/nfcorpus-qrels", split="validation") # lub train/test w zależności od podziału
+# wszystkie splity: train / validation (= dev) / test
+qrels_splits = {
+    s: load_dataset("BeIR/nfcorpus-qrels", split=s) for s in ("train", "validation", "test")
+}
 
 # 1. Podstawowe liczności
 print(f"Liczba dokumentów w korpusie: {len(corpus)}")
 print(f"Liczba zapytań: {len(queries)}")
-print(f"Liczba ocen trafności (qrels): {len(qrels)}")
+print(f"Liczba ocen trafności (qrels): {sum(len(q) for q in qrels_splits.values())}")
 
 # 2. Analiza długości dokumentów (w słowach)
 doc_lengths = [len(doc["text"].split()) for doc in corpus]
@@ -27,8 +30,16 @@ print(
 )
 print(f"Zapytania - Min: {min(query_lengths)} | Max: {max(query_lengths)} słów")
 
-# 4. Gęstość Qrels (ile pasujących dokumentów przypada średnio na zapytanie)
-from collections import Counter
-qrels_per_query = Counter([item["query-id"] for item in qrels])
-avg_rels = sum(qrels_per_query.values()) / len(queries)
-print(f"Średnia liczba relewantnych dokumentów na zapytanie: {avg_rels:.2f}")
+# 4. Gęstość qrels (ile pasujących dokumentów przypada średnio na zapytanie z danego splitu)
+total_rels = total_queries = 0
+for split, qrels in qrels_splits.items():
+    n_queries = len(set(qrels["query-id"]))
+    total_rels += len(qrels)
+    total_queries += n_queries
+    print(
+        f"{split}: {n_queries} zapytań | {len(qrels)} ocen | "
+        f"średnio {len(qrels) / n_queries:.2f} na zapytanie"
+    )
+print(
+    f"Średnia liczba relewantnych dokumentów na zapytanie: {total_rels / total_queries:.2f}"
+)

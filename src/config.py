@@ -11,4 +11,4 @@ TOP_K = 10  # metryki @10
 class BM25Config:
     k1: float = 1.2   # standard Lucene/Elasticsearch (rank_bm25 domyślnie 1.5 -> ustawiamy jawnie)
     b: float = 0.75   # wartość domyślna
-    preprocessing: str = "default"  # "default" (wariant A) | "stemmed" (wariant C)
+    preprocessing: str = "default"  # "default" | "stemmed"
