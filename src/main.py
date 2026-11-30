@@ -1,9 +1,11 @@
 """CLI - uruchamia dowolne metody retrievalu na tych samych danych.
 
-Przykłady:
-  python main.py                                  # benchmark wszystkich gotowych metod, split test
-  python main.py --methods bm25 --split dev       # tylko BM25 na dev
-  python main.py --query "apple cancer" --methods bm25   # pojedyncze zapytanie
+Przykłady (z katalogu głównego repo):
+  python src/main.py                                  # benchmark gotowych metod, split dev
+  python src/main.py --methods bm25 --split dev       # tylko BM25
+  python src/main.py --verify-metrics                 # dodatkowo kontrola metryk w pytrec_eval
+  python src/main.py --split test                     # finalna ewaluacja (po zamrożeniu parametrów)
+  python src/main.py --query "apple cancer" --methods bm25   # pojedyncze zapytanie
 """
 from __future__ import annotations
 
@@ -15,6 +17,8 @@ from config import TOP_K
 from data import load_nfcorpus
 from hub import RetrievalHub
 from retrievers import REGISTRY, get_class
+from runs import save_run
+from verify import max_diff_vs_pytrec
 
 
 def variants(method: str, args) -> list[dict]:
@@ -27,12 +31,14 @@ def variants(method: str, args) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--methods", nargs="+", default=["all"], choices=["all", *REGISTRY])
-    ap.add_argument("--split", default="test", choices=["train", "dev", "test"])
+    ap.add_argument("--split", default="dev", choices=["train", "dev", "test"])
     ap.add_argument("--k", type=int, default=TOP_K)
     ap.add_argument("--bm25-preprocessing", nargs="+", default=["default", "stemmed"],
                     choices=["default", "stemmed"])
     ap.add_argument("--query", help="zamiast benchmarku: wyszukaj to zapytanie")
     ap.add_argument("--out", type=Path, default=Path("results"))
+    ap.add_argument("--verify-metrics", action="store_true",
+                    help="porównaj metryki każdego przebiegu z pytrec_eval")
     args = ap.parse_args()
 
     methods = list(REGISTRY) if "all" in args.methods else args.methods
@@ -60,11 +66,17 @@ def main() -> None:
                 res = hub.evaluate(method, args.split, args.k, **params)
                 rows.append(res.summary())
                 print(res.summary())
+                print(f"  przebieg: {save_run(res, data, args.out)}")
+                if args.verify_metrics:
+                    diffs = max_diff_vs_pytrec(res, data.qrels[args.split])
+                    print(f"  maks. różnica vs pytrec_eval: {diffs}")
+                    if max(diffs.values()) > 1e-9:
+                        raise SystemExit("BŁĄD: metryki niezgodne z pytrec_eval")
 
     if rows:
-        args.out.mkdir(exist_ok=True)
+        args.out.mkdir(parents=True, exist_ok=True)
         path = args.out / f"benchmark_{args.split}.json"
-        path.write_text(json.dumps(rows, indent=2, ensure_ascii=False))
+        path.write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"\nZapisano: {path}")
 
 

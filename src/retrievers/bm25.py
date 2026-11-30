@@ -1,8 +1,8 @@
 """Wariant A: BM25 (sparse retrieval) - LangChain BM25Retriever (rank_bm25.BM25Okapi).
 
 Preprocessing (rozdz. 3.1):
-  * "default"  - wariant A: split po białych znakach (domyślny w BM25Retriever)
-  * "stemmed"  - wariant C: lowercase + regex + stopwords (lista NLTK) + stemming Snowball
+  * "default"  - split po białych znakach (domyślny w BM25Retriever)
+  * "stemmed"  - lowercase + regex + stopwords (lista NLTK) + stemming Snowball
 """
 from __future__ import annotations
 
@@ -73,6 +73,10 @@ class BM25DocRetriever(BaseRetriever):
     @property
     def name(self) -> str:
         return f"bm25-{self.preprocessing}"
+
+    @property
+    def params(self) -> dict:
+        return {"k1": self.k1, "b": self.b, "preprocessing": self.preprocessing}
 
     def build(self, documents: Sequence[Document]) -> None:
         self._doc_ids = [d.metadata["id"] for d in documents]

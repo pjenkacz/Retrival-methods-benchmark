@@ -24,6 +24,11 @@ class BaseRetriever(ABC):
         """Etykieta w raportach (metoda + ewentualny wariant)."""
         return self.method
 
+    @property
+    def params(self) -> dict:
+        """Parametry wpływające na wynik - zapisywane razem z przebiegiem."""
+        return {}
+
     @abstractmethod
     def build(self, documents: Sequence[Document]) -> None:
         """Buduje indeks na dokumentach (metadata['id'] = MED-xxx)."""

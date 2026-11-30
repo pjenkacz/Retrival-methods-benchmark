@@ -1,6 +1,8 @@
 """Jeden punkt wejścia: te same dane, wszystkie metody retrievalu."""
 from __future__ import annotations
 
+import time
+
 from evaluation import EvalResult, evaluate
 from data import NFCorpusData
 from retrievers import REGISTRY, get_class, implemented_methods
@@ -11,6 +13,7 @@ class RetrievalHub:
     def __init__(self, data: NFCorpusData):
         self.data = data
         self._cache: dict[tuple, BaseRetriever] = {}
+        self._build_times: dict[BaseRetriever, float] = {}
 
     def get(self, method: str, **params) -> BaseRetriever:
         """Zwraca zbudowany retriever (indeks budowany raz na dane+parametry)."""
@@ -20,7 +23,9 @@ class RetrievalHub:
             if not cls.implemented:
                 raise NotImplementedError(f"Metoda '{method}' nie jest jeszcze zaimplementowana.")
             retriever = cls(**params)
+            t0 = time.perf_counter()
             retriever.build(self.data.documents)
+            self._build_times[retriever] = time.perf_counter() - t0
             self._cache[key] = retriever
         return self._cache[key]
 
@@ -28,8 +33,10 @@ class RetrievalHub:
         return self.get(method, **params).search(query, k)
 
     def evaluate(self, method: str, split: str = "test", k: int = 10, **params) -> EvalResult:
-        return evaluate(self.get(method, **params), self.data.eval_queries(split),
-                        self.data.qrels[split], split, k)
+        retriever = self.get(method, **params)
+        result = evaluate(retriever, self.data.eval_queries(split), self.data.qrels[split], split, k)
+        result.build_time_s = self._build_times[retriever]
+        return result
 
     @staticmethod
     def available() -> list[str]:
