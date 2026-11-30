@@ -6,6 +6,7 @@ Przykłady (z katalogu głównego repo):
   python src/main.py --verify-metrics                 # dodatkowo kontrola metryk w pytrec_eval
   python src/main.py --split test                     # finalna ewaluacja (po zamrożeniu parametrów)
   python src/main.py --query "apple cancer" --methods bm25   # pojedyncze zapytanie
+  python src/main.py --methods faiss --faiss-prefix on off    # FAISS z prefiksem i bez
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ import argparse
 import json
 from pathlib import Path
 
-from config import TOP_K
+from config import TOP_K, DenseConfig
 from data import load_nfcorpus
 from hub import RetrievalHub
 from retrievers import REGISTRY, get_class
@@ -22,9 +23,12 @@ from verify import max_diff_vs_pytrec
 
 
 def variants(method: str, args) -> list[dict]:
-    """Rozwija metodę na listę konfiguracji (BM25 -> wiele wariantów preprocessingu)."""
+    """Rozwija metodę na listę konfiguracji (BM25: preprocessing, FAISS: model x prefiks)."""
     if method == "bm25":
         return [{"preprocessing": p} for p in args.bm25_preprocessing]
+    if method == "faiss":
+        return [{"model_name": m, "use_prefix": p == "on", "device": args.faiss_device}
+                for m in args.faiss_models for p in args.faiss_prefix]
     return [{}]
 
 
@@ -35,6 +39,10 @@ def main() -> None:
     ap.add_argument("--k", type=int, default=TOP_K)
     ap.add_argument("--bm25-preprocessing", nargs="+", default=["default", "stemmed"],
                     choices=["default", "stemmed"])
+    ap.add_argument("--faiss-models", nargs="+", default=[DenseConfig().model_name])
+    ap.add_argument("--faiss-prefix", nargs="+", default=["on"], choices=["on", "off"],
+                    help="prefiks instrukcji dla zapytań (on = zalecany dla bge)")
+    ap.add_argument("--faiss-device", default=DenseConfig().device, help="cpu | mps | cuda")
     ap.add_argument("--query", help="zamiast benchmarku: wyszukaj to zapytanie")
     ap.add_argument("--out", type=Path, default=Path("results"))
     ap.add_argument("--verify-metrics", action="store_true",
