@@ -1,0 +1,11 @@
+datasets
+langchain-core
+langchain-community
+rank-bm25
+nltk
+numpy
+pytest
+# --- kolejne etapy (wariant B i C) ---
+# faiss-cpu
+# langchain-huggingface
+# sentence-transformer
