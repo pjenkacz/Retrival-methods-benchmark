@@ -1,0 +1,11 @@
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+# wyniki przebiegów i zapisane indeksy (odtwarzalne z kodu)
+results/
+indexes/
+.idea
