@@ -33,3 +33,17 @@ class DenseConfig:
     distance_strategy: str = "EUCLIDEAN_DISTANCE"
     batch_size: int = 32  # liczba tekstów kodowanych naraz
     device: str = "cpu"   # Mac M2: "mps" zwykle przyspiesza liczenie embeddingów
+
+
+@dataclass(frozen=True)
+class HybridConfig:
+    # stała wygładzająca RRF (wartość z pracy Cormacka i in., 2009): większa wartość zmniejsza
+    # przewagę dokumentów z samej czołówki jednego rankingu
+    k_rrf: float = 60
+    # kandydaci pobierani z KAŻDEJ metody przed fuzją; musi być >= TOP_K
+    candidates: int = 50
+    # wagi (bm25, dense); (1, 1) = klasyczne RRF z KM1, inne wartości do strojenia na dev
+    weights: tuple[float, float] = (1.0, 1.0)
+    # komponenty: ten sam wariant, który wygrał samodzielnie na dev (X1: stemmed > default)
+    bm25_preprocessing: str = "stemmed"
+    dense_use_prefix: bool = True  # model dense = DenseConfig.model_name

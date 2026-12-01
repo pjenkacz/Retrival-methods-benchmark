@@ -29,6 +29,12 @@ class BaseRetriever(ABC):
         """Parametry wpływające na wynik - zapisywane razem z przebiegiem."""
         return {}
 
+    @classmethod
+    def create(cls, hub, **params) -> "BaseRetriever":
+        """Tworzy instancję dla hubu. Metody złożone (hybrid) pobierają tu gotowe komponenty
+        z hubu, dzięki czemu nie budują własnych indeksów."""
+        return cls(**params)
+
     @abstractmethod
     def build(self, documents: Sequence[Document]) -> None:
         """Buduje indeks na dokumentach (metadata['id'] = MED-xxx)."""

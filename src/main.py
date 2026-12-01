@@ -7,6 +7,7 @@ Przykłady (z katalogu głównego repo):
   python src/main.py --split test                     # finalna ewaluacja (po zamrożeniu parametrów)
   python src/main.py --query "apple cancer" --methods bm25   # pojedyncze zapytanie
   python src/main.py --methods faiss --faiss-prefix on off    # FAISS z prefiksem i bez
+  python src/main.py --methods hybrid --hybrid-candidates 20 50 100   # strojenie hybrydy
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import argparse
 import json
 from pathlib import Path
 
-from config import TOP_K, DenseConfig
+from config import TOP_K, DenseConfig, HybridConfig
 from data import load_nfcorpus
 from hub import RetrievalHub
 from retrievers import REGISTRY, get_class
@@ -29,6 +30,12 @@ def variants(method: str, args) -> list[dict]:
     if method == "faiss":
         return [{"model_name": m, "use_prefix": p == "on", "device": args.faiss_device}
                 for m in args.faiss_models for p in args.faiss_prefix]
+    if method == "hybrid":
+        # komponenty (preprocessing BM25, model i prefiks FAISS) z HybridConfig/DenseConfig;
+        # siatka strojenia: k_rrf x candidates
+        return [{"k_rrf": kr, "candidates": c, "weights": tuple(args.hybrid_weights),
+                 "dense_device": args.faiss_device}
+                for kr in args.hybrid_k_rrf for c in args.hybrid_candidates]
     return [{}]
 
 
@@ -43,6 +50,11 @@ def main() -> None:
     ap.add_argument("--faiss-prefix", nargs="+", default=["on"], choices=["on", "off"],
                     help="prefiks instrukcji dla zapytań (on = zalecany dla bge)")
     ap.add_argument("--faiss-device", default=DenseConfig().device, help="cpu | mps | cuda")
+    hcfg = HybridConfig()
+    ap.add_argument("--hybrid-k-rrf", nargs="+", type=float, default=[hcfg.k_rrf])
+    ap.add_argument("--hybrid-candidates", nargs="+", type=int, default=[hcfg.candidates])
+    ap.add_argument("--hybrid-weights", nargs=2, type=float, default=list(hcfg.weights),
+                    metavar=("BM25", "DENSE"))
     ap.add_argument("--query", help="zamiast benchmarku: wyszukaj to zapytanie")
     ap.add_argument("--out", type=Path, default=Path("results"))
     ap.add_argument("--verify-metrics", action="store_true",

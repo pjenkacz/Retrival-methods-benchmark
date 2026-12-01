@@ -22,7 +22,7 @@ class RetrievalHub:
             cls = get_class(method)
             if not cls.implemented:
                 raise NotImplementedError(f"Metoda '{method}' nie jest jeszcze zaimplementowana.")
-            retriever = cls(**params)
+            retriever = cls.create(self, **params)
             t0 = time.perf_counter()
             retriever.build(self.data.documents)
             self._build_times[retriever] = time.perf_counter() - t0

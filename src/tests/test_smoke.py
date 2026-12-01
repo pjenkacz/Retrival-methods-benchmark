@@ -68,7 +68,7 @@ def test_evaluate(hub):
     assert res.n_queries == 2 and res.hit_rate == 1.0 and 0 < res.ndcg <= 1
 
 
-def test_unimplemented_is_clear(hub):
-    assert hub.available() == ["bm25", "faiss"] and hub.planned() == ["hybrid"]
-    with pytest.raises(NotImplementedError):
-        hub.get("hybrid")
+def test_registry(hub):
+    assert hub.available() == ["bm25", "faiss", "hybrid"] and hub.planned() == []
+    with pytest.raises(KeyError):
+        hub.get("nieznana")
